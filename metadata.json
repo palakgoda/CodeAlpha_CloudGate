@@ -1,0 +1,6 @@
+{
+  "name": "CloudGate",
+  "description": "Secure cloud-native gateway with multi-layer SQLi protection and AES-256-GCM encryption.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
