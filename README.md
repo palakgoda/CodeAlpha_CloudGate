@@ -122,4 +122,4 @@ The project is pre-configured for **Google Cloud Run**.
 
 Distributed under the MIT License. See `LICENSE` for more information.
 
-Developed with ❤️ for **CodeAlpha** by [Antigravity AI].
+Developed with ❤️ for **CodeAlpha** 
