@@ -1,7 +1,8 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from app.core.security import EncryptionEngine, is_sqli_attack
-from app.db.session import get_db_connection
+from app.db.session import db
+from firebase_admin import firestore
 
 router = APIRouter(prefix="/auth", tags=["Security"])
 
@@ -19,22 +20,25 @@ async def register_capability(payload: CapabilityRequest):
 
     # --- LAYER 2: Encryption & Parameterization ---
     try:
-        # Encrypt the data
+        # Encrypt the data (Layer 2 logic remains the same)
         encrypted_val = EncryptionEngine.encrypt(payload.secret_data)
         
-        # Save to DB using Parameterized Query (?) to prevent SQLi at execution level
-        conn = get_db_connection()
-        cursor = conn.cursor()
-        cursor.execute(
-            "INSERT INTO capability_codes (identifier, encrypted_payload) VALUES (?, ?)",
-            (payload.identifier, encrypted_val)
-        )
-        conn.commit()
-        conn.close()
+        # --- NEW FIRESTORE LOGIC ---
+        # We use the 'identifier' as the Document ID for uniqueness
+        doc_ref = db.collection("capability_codes").document(payload.identifier)
         
-        return {"status": "success", "message": f"Capability '{payload.identifier}' secured."}
+        # Check if it exists manually since Firestore 'set' overwrites by default
+        if doc_ref.get().exists:
+             raise HTTPException(status_code=400, detail="Identifier already exists.")
+
+        doc_ref.set({
+            "identifier": payload.identifier,
+            "encrypted_payload": encrypted_val,
+            "created_at": firestore.SERVER_TIMESTAMP # Uses server-side time
+        })
+        
+        return {"status": "success", "message": f"Capability '{payload.identifier}' secured in Cloud Storage."}
+
     except Exception as e:
         print(f"[ERROR] Registration Failed: {str(e)}")
-        if "UNIQUE constraint failed" in str(e):
-            raise HTTPException(status_code=400, detail="Identifier already exists.")
         raise HTTPException(status_code=500, detail="Internal Server Error during encryption.")

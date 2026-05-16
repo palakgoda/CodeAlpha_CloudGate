@@ -1,5 +1,5 @@
 fastapi
 uvicorn
-sqlalchemy
 pycryptodome
 python-dotenv
+firebase-admin

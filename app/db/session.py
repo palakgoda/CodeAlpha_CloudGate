@@ -1,39 +1,34 @@
-import sqlite3
 import os
+import firebase_admin
+from firebase_admin import credentials, firestore
 from dotenv import load_dotenv
 
 load_dotenv()
 
-# Get DB URL from .env, default to a local file
-DB_PATH = os.getenv("DB_URL", "cloudgate.sqlite").replace("sqlite:///./", "")
-
-def get_db_connection():
-    """
-    Creates a connection to the SQLite database.
-    In a real DevOps environment, this would handle connection pooling.
-    """
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row  # This allows us to access columns by name
-    return conn
+# Path to your Firebase service account key
+# In production, you can set this env var to the path of the JSON file
+CRED_PATH = os.getenv("FIREBASE_SERVICE_ACCOUNT")
 
 def init_db():
     """
-    Initializes the database schema.
+    Initializes the Firestore client.
     """
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    
-    # Create the capability_codes table
-    # We store the ENCRYPTED payload, never the raw data.
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS capability_codes (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            identifier TEXT UNIQUE NOT NULL,
-            encrypted_payload TEXT NOT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    ''')
-    
-    conn.commit()
-    conn.close()
-    print(f"Database initialized at {DB_PATH}")
+    try:
+        # Check if already initialized to avoid errors on reload
+        if not firebase_admin._apps:
+            if CRED_PATH and os.path.exists(CRED_PATH):
+                cred = credentials.Certificate(CRED_PATH)
+                firebase_admin.initialize_app(cred)
+            else:
+                # If running on Google Cloud Run, it uses the default service account automatically
+                firebase_admin.initialize_app()
+        
+        db = firestore.client()
+        print("[SUCCESS] Firestore Database Connected")
+        return db
+    except Exception as e:
+        print(f"[ERROR] Failed to connect to Firestore: {e}")
+        return None
+
+# Create a global db instance
+db = init_db()

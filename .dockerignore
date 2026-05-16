@@ -1,0 +1,10 @@
+.git
+node_modules
+frontend
+dist/assets/*.map
+tests
+__pycache__
+*.pyc
+.env
+serviceAccountKey.json
+cloudgate.sqlite
